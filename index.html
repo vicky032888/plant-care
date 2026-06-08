@@ -241,7 +241,9 @@ html,body{height:100%;font-family:'Noto Sans SC',sans-serif;background:var(--sag
       <p id="identify-loading-msg">AI 正在识别植物...</p>
     </div>
 
-    <button class="btn btn-primary" id="identify-btn" onclick="identifyPlant()" disabled style="margin-top:12px;display:none">识别这株植物</button>
+    <div id="identify-btn-wrap" style="display:none;position:sticky;bottom:calc(var(--nav) + 8px);z-index:10;padding:8px 0">
+      <button class="btn btn-primary" id="identify-btn" onclick="identifyPlant()" disabled>识别这株植物</button>
+    </div>
 
     <!-- Result -->
     <div class="result-card" id="identify-result">
@@ -442,8 +444,10 @@ function daysBadge(lastWatered){
 // ── API CALLS ──
 async function callClaude(payload){
   const r = await fetch('/api/claude',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(payload)});
+  if(!r.ok) throw new Error('API请求失败: ' + r.status);
   const d = await r.json();
   if(d.error) throw new Error(d.error);
+  if(!d.content) throw new Error('API返回格式错误，请检查Vercel环境变量ANTHROPIC_API_KEY是否设置');
   return d;
 }
 
@@ -456,8 +460,9 @@ const AUCKLAND = '你是专业植物养护顾问，用户在新西兰奥克兰�
 
 async function getCareData(name, latin){
   // Try Perenual with latin first, then name
-  let care = await callPerenual(latin || name);
-  if(!care.found && latin) care = await callPerenual(name);
+  let care = {found: false};
+  try { care = await callPerenual(latin || name); } catch(e) {}
+  if(!care.found && latin) { try { care = await callPerenual(name); } catch(e) {} }
   if(care.found){
     return {
       water: `${care.watering.label}（每${care.watering.days}一次）— ${care.watering.detail}`,
@@ -539,8 +544,8 @@ setupFileInput('inp-camera', (dataUrl, b64, mime)=>{
   document.getElementById('preview-img').src = dataUrl;
   document.getElementById('preview-wrap').style.display = 'block';
   document.getElementById('upload-zone').style.display  = 'none';
-  document.getElementById('identify-btn').style.display = 'block';
-  document.getElementById('identify-btn').disabled = false;
+  document.getElementById('identify-btn-wrap').style.display = 'block';
+  document.getElementById('identify-btn').disabled = false; document.getElementById('identify-btn-wrap').style.display = 'block';
   document.getElementById('identify-result').style.display = 'none';
   document.getElementById('manual-divider').style.display = 'none';
   document.getElementById('manual-form').style.display    = 'none';
@@ -551,8 +556,8 @@ setupFileInput('inp-gallery', (dataUrl, b64, mime)=>{
   document.getElementById('preview-img').src = dataUrl;
   document.getElementById('preview-wrap').style.display = 'block';
   document.getElementById('upload-zone').style.display  = 'none';
-  document.getElementById('identify-btn').style.display = 'block';
-  document.getElementById('identify-btn').disabled = false;
+  document.getElementById('identify-btn-wrap').style.display = 'block';
+  document.getElementById('identify-btn').disabled = false; document.getElementById('identify-btn-wrap').style.display = 'block';
   document.getElementById('identify-result').style.display = 'none';
   document.getElementById('manual-divider').style.display = 'none';
   document.getElementById('manual-form').style.display    = 'none';
@@ -574,7 +579,7 @@ function clearIdentify(){
 
 async function identifyPlant(){
   if(!imgBase64) return;
-  document.getElementById('identify-btn').style.display = 'none';
+  document.getElementById('identify-btn-wrap').style.display = 'none';
   document.getElementById('identify-result').style.display = 'none';
   document.getElementById('identify-loading').style.display = 'flex';
   document.getElementById('identify-loading-msg').textContent = 'AI 正在识别植物...';
@@ -680,7 +685,8 @@ async function manualAdd(){
     goTab('home');
   } catch(err){
     document.getElementById('manual-loading').style.display = 'none';
-    toast('添加失败：' + err.message);
+    toast('添加失败：' + (err.message || '请检查Vercel环境变量是否设置'));
+    console.error('manualAdd error:', err);
   }
 }
 
@@ -713,7 +719,8 @@ async function addModalSubmit(){
     renderPlants();
   } catch(err){
     load.style.display = 'none';
-    toast('添加失败：'+err.message);
+    toast('添加失败：' + (err.message || '请检查Vercel环境变量是否设置'));
+    console.error('addModal error:', err);
   }
 }
 
