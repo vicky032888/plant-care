@@ -474,7 +474,7 @@ async function getCareData(name, latin){
   }
   // Fallback to Claude
   const fb = await callClaude({
-    model:'claude-sonnet-4-20250514', max_tokens:400, system: AUCKLAND,
+    model:'claude-sonnet-4-5', max_tokens:400, system: AUCKLAND,
     messages:[{role:'user',content:`植物：${name}${latin?'（'+latin+'）':''}。奥克兰气候下的养护建议，严格只输出JSON格式：{"water":"浇水建议","light":"光照建议","tip":"注意事项"}`}]
   });
   const raw = fb.content.filter(c=>c.type==='text').map(c=>c.text).join('');
@@ -587,7 +587,7 @@ async function identifyPlant(){
   try {
     // Step 1: Claude identifies name only
     const data = await callClaude({
-      model:'claude-sonnet-4-20250514', max_tokens:200,
+      model:'claude-sonnet-4-5', max_tokens:200,
       system:'严格只输出JSON，不要其他任何内容。格式：{"name":"植物中文名","latin":"学名","type":"室内盆栽|户外花园|蔬菜香草|多肉"}',
       messages:[{role:'user',content:[
         {type:'image',source:{type:'base64',media_type:imgMime,data:imgBase64}},
@@ -663,7 +663,7 @@ async function manualAdd(){
       document.getElementById('manual-loading-msg').textContent = '分析照片中的植物状态...';
       try {
         const sd = await callClaude({
-          model:'claude-sonnet-4-20250514', max_tokens:200,
+          model:'claude-sonnet-4-5', max_tokens:200,
           system:'严格只输出JSON：{"status":"健康|轻微问题|需要关注","summary":"一句话描述当前状态"}',
           messages:[{role:'user',content:[
             {type:'image',source:{type:'base64',media_type:imgMime,data:imgBase64}},
@@ -849,7 +849,7 @@ async function runDiagnose(){
   document.getElementById('diag-loading').style.display = 'flex';
   try {
     const data = await callClaude({
-      model:'claude-sonnet-4-20250514', max_tokens:600,
+      model:'claude-sonnet-4-5', max_tokens:600,
       system: AUCKLAND + ctx + ' 严格只输出JSON：{"status":"健康|轻微问题|需要关注|严重问题","summary":"一句话总结","issues":["问题1"],"actions":["建议1","建议2"],"auckland":"奥克兰气候相关提示"}',
       messages:[{role:'user',content:[
         {type:'image',source:{type:'base64',media_type:diagMime,data:diagBase64}},
